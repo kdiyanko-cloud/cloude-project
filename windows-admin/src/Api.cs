@@ -126,28 +126,26 @@ namespace YoyoAdmin
         public JObj Put(string p, object body) { return Json.Obj(Authed("PUT", p, Json.Write(body))); }
         public JObj Patch(string p, object body) { return Json.Obj(Authed("PATCH", p, Json.Write(body))); }
 
-        /// <summary>Încarcă un APK/EXE ca multipart/form-data, în flux (fără să-l țină în memorie).</summary>
+        /// <summary>
+        /// Încarcă un APK/EXE. Fișierul pleacă CA CORP BRUT al cererii (nu multipart), în flux, cu datele în adresă și SHA-256 în antetul X-Sha256;
+        /// serverul (Cloudflare Workers + R2) îl primește direct în R2, care verifică suma.
+        /// </summary>
         public void UploadRelease(string app, int versionCode, string versionName, string notes, int minSupported, int rollout, string file)
         {
+            var sha = Sha256(file); var fi = new FileInfo(file);
+            if (notes != null && notes.Length > 1500) notes = notes.Substring(0, 1500);
+            var q = "?app=" + Uri.EscapeDataString(app) + "&versionCode=" + versionCode + "&versionName=" + Uri.EscapeDataString(versionName)
+                + "&releaseNotes=" + Uri.EscapeDataString(notes ?? "") + "&minSupportedVersionCode=" + minSupported + "&rolloutPercent=" + rollout
+                + "&fileName=" + Uri.EscapeDataString(Path.GetFileName(file));
             for (int attempt = 0; attempt < 2; attempt++)
             {
-                var sent = AccessToken; string boundary = "----yoyo" + Guid.NewGuid().ToString("N");
-                var req = Make("POST", "/api/v1/admin/releases", true);
-                req.ContentType = "multipart/form-data; boundary=" + boundary; req.AllowWriteStreamBuffering = false; req.Timeout = 600000;
-                var fields = new Dictionary<string, string> { { "app", app }, { "versionCode", versionCode.ToString() }, { "versionName", versionName }, { "releaseNotes", notes }, { "minSupportedVersionCode", minSupported.ToString() }, { "rolloutPercent", rollout.ToString() } };
-                var head = new StringBuilder();
-                foreach (var kv in fields) head.Append("--" + boundary + "\r\nContent-Disposition: form-data; name=\"" + kv.Key + "\"\r\n\r\n" + kv.Value + "\r\n");
-                head.Append("--" + boundary + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"" + Path.GetFileName(file) + "\"\r\nContent-Type: application/octet-stream\r\n\r\n");
-                var hb = Encoding.UTF8.GetBytes(head.ToString()); var tb = Encoding.UTF8.GetBytes("\r\n--" + boundary + "--\r\n");
-                var fi = new FileInfo(file); req.ContentLength = hb.Length + fi.Length + tb.Length;
+                var sent = AccessToken;
+                var req = Make("POST", "/api/v1/admin/releases" + q, true);
+                req.ContentType = "application/octet-stream"; req.Headers["X-Sha256"] = sha; req.AllowWriteStreamBuffering = false; req.ContentLength = fi.Length; req.Timeout = 600000;
                 try
                 {
                     using (var st = req.GetRequestStream())
-                    {
-                        st.Write(hb, 0, hb.Length);
-                        using (var fs = File.OpenRead(file)) { var buf = new byte[81920]; int n; while ((n = fs.Read(buf, 0, buf.Length)) > 0) st.Write(buf, 0, n); }
-                        st.Write(tb, 0, tb.Length);
-                    }
+                    using (var fs = File.OpenRead(file)) { var buf = new byte[81920]; int n; while ((n = fs.Read(buf, 0, buf.Length)) > 0) st.Write(buf, 0, n); }
                     using (var r = (HttpWebResponse)req.GetResponse()) { Read(r); return; }
                 }
                 catch (WebException e)
@@ -159,6 +157,32 @@ namespace YoyoAdmin
             }
         }
 
+        /// <summary>
+        /// Publică o versiune al cărei fișier stă în alt loc (de ex. GitHub Releases). Nu cere R2 și nu cere card.
+        /// Descarcă fișierul o dată, pe acest calculator, ca să-i calculeze SHA-256 și mărimea; serverul păstrează doar linkul.
+        /// </summary>
+        public void PublishExternal(string app, int versionCode, string versionName, string notes, int minSupported, int rollout, string url)
+        {
+            string sha; long size = 0;
+            var get = (HttpWebRequest)WebRequest.Create(url); get.Timeout = 60000; get.ReadWriteTimeout = 120000; get.UserAgent = "YoyoAdmin/" + AppInfo.VersionName;
+            try
+            {
+                using (var r = (HttpWebResponse)get.GetResponse())
+                using (var src = r.GetResponseStream())
+                {
+                    var h = SHA256.Create(); var buf = new byte[81920]; int n;
+                    while ((n = src.Read(buf, 0, buf.Length)) > 0) { h.TransformBlock(buf, 0, n, null, 0); size += n; }
+                    h.TransformFinalBlock(new byte[0], 0, 0);
+                    var sb = new StringBuilder(); foreach (var b in h.Hash) sb.Append(b.ToString("x2")); sha = sb.ToString();
+                }
+            }
+            catch (WebException e) { throw new ApiException(0, "DOWNLOAD", "Nu pot descărca linkul ca să-l verific (" + e.Message + ")."); }
+            string name = url; int slash = url.LastIndexOf('/'); if (slash >= 0 && slash < url.Length - 1) name = url.Substring(slash + 1); int qm = name.IndexOf('?'); if (qm > 0) name = name.Substring(0, qm);
+            Post("/api/v1/admin/releases/external", new Dictionary<string, object> {
+                { "app", app }, { "versionCode", versionCode }, { "versionName", versionName }, { "releaseNotes", notes ?? "" }, { "minSupportedVersionCode", minSupported },
+                { "rolloutPercent", rollout }, { "downloadUrl", url }, { "sha256", sha }, { "sizeBytes", size }, { "fileName", name } });
+        }
+
         public JObj CheckUpdate() { return Json.Obj(Raw("GET", "/api/v1/apps/admin/update?versionCode=" + AppInfo.VersionCode + "&deviceId=" + _s.DeviceId, null, false)); }
 
         /// <summary>Descarcă fișierul (cu autentificare dacă serverul o cere) și raportează procentul.</summary>
@@ -166,7 +190,8 @@ namespace YoyoAdmin
         {
             if (url.StartsWith("/")) url = Base + url;
             var req = (HttpWebRequest)WebRequest.Create(url); req.Timeout = 30000; req.ReadWriteTimeout = 120000;
-            if (AccessToken != null) req.Headers["Authorization"] = "Bearer " + AccessToken;
+            // Tokenul se trimite doar către serverul nostru, niciodată către un link extern (GitHub etc.).
+            if (AccessToken != null && url.StartsWith(Base, StringComparison.OrdinalIgnoreCase)) req.Headers["Authorization"] = "Bearer " + AccessToken;
             try
             {
                 using (var r = (HttpWebResponse)req.GetResponse())

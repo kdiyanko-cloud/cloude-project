@@ -10,7 +10,7 @@ using System.Web.Script.Serialization;
 using System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyTitle("Yoyo Food Admin")]
-[assembly: System.Reflection.AssemblyVersion("1.0.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.1.0.0")]
 
 namespace YoyoAdmin
 {
@@ -80,7 +80,7 @@ namespace YoyoAdmin
     /// <summary>Setări în %LOCALAPPDATA%\YoyoAdmin. Refresh token-ul e protejat cu DPAPI (doar utilizatorul curent îl poate citi).</summary>
     public class Settings
     {
-        public string ServerUrl = "http://localhost:8080";
+        public string ServerUrl = "https://yoyo-api.contul-tau.workers.dev";
         public string Phone = "";
         public string DeviceId = Guid.NewGuid().ToString();
         string protectedToken;

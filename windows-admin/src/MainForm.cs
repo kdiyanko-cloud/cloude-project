@@ -92,7 +92,7 @@ namespace YoyoAdmin
         void DoLogin()
         {
             _err.Text = ""; var url = _url.Text.Trim(); Uri u;
-            if (!Uri.TryCreate(url, UriKind.Absolute, out u) || (u.Scheme != "http" && u.Scheme != "https")) { _err.Text = "Adresa serverului nu e validă (ex.: https://api.exemplu.ro)."; return; }
+            if (!Uri.TryCreate(url, UriKind.Absolute, out u) || (u.Scheme != "http" && u.Scheme != "https")) { _err.Text = "Adresa serverului nu e validă (ex.: https://yoyo-api.contul-tau.workers.dev)."; return; }
             _s.ServerUrl = url; var phone = _phone.Text.Trim(); var pass = _pass.Text; _login.Enabled = false;
             Task.Run(() =>
             {

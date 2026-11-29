@@ -31,7 +31,7 @@ sudo apt install mono-mcs libmono-system-windows-forms4.0-cil libmono-system-web
 | Fișier | Rol |
 |---|---|
 | `src/Common.cs` | JSON, setări (token cu DPAPI), temă, dialoguri |
-| `src/Api.cs`, `src/Realtime.cs` | client REST (refresh automat la 401, upload multipart) și WebSocket (reconectare 1–30 s) |
+| `src/Api.cs`, `src/Realtime.cs` | client REST (refresh automat la 401, încărcare fișier ca flux brut cu SHA-256 sau publicare prin link https) și WebSocket (reconectare 1–30 s) |
 | `src/Page*.cs`, `src/MainForm.cs` | secțiunile și fereastra principală, auto-actualizarea |
 | `src/Installer.cs` | `Instalare-yoyo.exe`: copiere, scurtături, intrare în „Aplicații”, dezinstalare |
 | `assets/` | `yoyo.ico`, `app.manifest`, `installer.manifest`, `*.rc` |

@@ -120,7 +120,7 @@ namespace YoyoAdmin
             using (var f = new Form { Text = "Versiune nouă — " + label, FormBorderStyle = FormBorderStyle.FixedDialog, StartPosition = FormStartPosition.CenterParent, MaximizeBox = false, MinimizeBox = false, ClientSize = new Size(560, 400), Font = Theme.F(9.5f, false), BackColor = Theme.Bg })
             {
                 var fl = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = true, Padding = new Padding(16) };
-                var path = Field("Fișier " + (app == "ADMIN" ? "(Instalare-yoyo.exe)" : "(.apk)"), "", fl, 420); var pick = Theme.Btn("Alege…", false, null); pick.Margin = new Padding(0, 22, 0, 0);
+                var path = Field("Fișier " + (app == "ADMIN" ? "(Instalare-yoyo.exe)" : "(.apk)") + " sau link https către el", "", fl, 420); var pick = Theme.Btn("Alege…", false, null); pick.Margin = new Padding(0, 22, 0, 0);
                 pick.Click += delegate { using (var d = new OpenFileDialog { Filter = app == "ADMIN" ? "Executabil (*.exe)|*.exe" : "Android (*.apk)|*.apk", Title = "Alege fișierul" }) if (d.ShowDialog(f) == DialogResult.OK) path.Text = d.FileName; };
                 fl.Controls.Add(pick);
                 var vc = Field("versionCode (ex. 10203 = 1.2.3)", "", fl, 250); var vn = Field("Nume versiune (ex. 1.2.3)", "", fl, 250);
@@ -131,13 +131,22 @@ namespace YoyoAdmin
                 ok.Click += delegate
                 {
                     int code, mn, rp;
-                    if (!File.Exists(path.Text)) { Dlg.Error(f, "Alege fișierul de publicat."); return; }
+                    var src = path.Text.Trim(); bool link = src.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
+                    if (!link && !File.Exists(src)) { Dlg.Error(f, "Alege fișierul de publicat sau lipește un link https."); return; }
                     if (!int.TryParse(vc.Text, out code) || code < 1 || !int.TryParse(min.Text, out mn) || mn < 0 || !int.TryParse(ro.Text, out rp) || rp < 0 || rp > 100) { Dlg.Error(f, "versionCode, minimul suportat și procentul trebuie să fie numere valide."); return; }
                     if (vn.Text.Trim().Length == 0) { Dlg.Error(f, "Completează numele versiunii."); return; }
                     f.DialogResult = DialogResult.OK;
-                    var file = path.Text; var name = vn.Text.Trim(); var nt = notes.Text.Trim();
-                    Say("Se încarcă " + Path.GetFileName(file) + " (" + (new FileInfo(file).Length / 1048576) + " MB)…", false);
-                    Do(() => C.Api.UploadRelease(app, code, name, nt, mn, rp, file), "Versiunea " + name + " a fost publicată (SHA-256 calculat de server).", Reload);
+                    var file = src; var name = vn.Text.Trim(); var nt = notes.Text.Trim();
+                    if (link)
+                    {
+                        Say("Se verifică linkul (descărcare pentru SHA-256)…", false);
+                        Do(() => C.Api.PublishExternal(app, code, name, nt, mn, rp, file), "Versiunea " + name + " a fost publicată (link extern, SHA-256 verificat).", Reload);
+                    }
+                    else
+                    {
+                        Say("Se încarcă " + Path.GetFileName(file) + " (" + (new FileInfo(file).Length / 1048576) + " MB)…", false);
+                        Do(() => C.Api.UploadRelease(app, code, name, nt, mn, rp, file), "Versiunea " + name + " a fost publicată (SHA-256 verificat de R2).", Reload);
+                    }
                 };
                 f.ShowDialog(C.Owner);
             }

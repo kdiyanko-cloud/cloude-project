@@ -1,0 +1,30 @@
+# Yoyo Food: API pe Cloudflare (Workers + D1 + Durable Objects). Plan gratuit.
+name = "yoyo-api"
+main = "src/index.ts"
+compatibility_date = "2024-12-18"
+
+[observability]
+enabled = true
+
+# Baza de date. `database_id` se completează la publicare (workflow-ul din GitHub o face automat).
+[[d1_databases]]
+binding = "DB"
+database_name = "yoyo-db"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+# Hub-ul de timp real: conexiunile WebSocket, poziția curierilor, dispeceratul.
+[[durable_objects.bindings]]
+name = "HUB"
+class_name = "Hub"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Hub"]
+
+# OPȚIONAL: fișierele APK/EXE pentru secțiunea „Actualizări”. R2 are plan gratuit (10 GB), dar Cloudflare
+# cere un card la activare. Fără R2, aplicațiile merg normal; doar încărcarea de fișiere în Actualizări nu.
+# Pentru a-l porni: creează bucket-ul `yoyo-releases` în Cloudflare și scoate comentariul de mai jos.
+# [[r2_buckets]]
+# binding = "RELEASES"
+# bucket_name = "yoyo-releases"

@@ -210,3 +210,15 @@ Patru etape, fiecare se încheie cu ceva ce poți folosi. Codul de pornire livra
   - Windows: `build.sh` compilează cu `mcs` (pictogramă, manifest și versiune prin `windres`) și produce `Instalare-yoyo.exe`, cu aplicația înglobată înăuntru; semnarea cu `signtool` e opțională.
   - Backend: imagine Docker, PostgreSQL gestionat, TLS prin reverse proxy (Caddy sau Nginx), backup zilnic.
 
+
+
+## Varianta Cloudflare (gratuită, fără server)
+
+Același contract de API ca în NestJS (aceleași rute, aceleași coduri de eroare, același plic WebSocket `{type,id,ts,data}`), implementat în `cloudflare/`:
+
+- **Workers + Hono** pentru HTTP. Autentificarea (JWT HS256 de acces și de reîmprospătare, cu rotire) și rolurile sunt aceleași.
+- **D1 (SQLite)** în loc de PostgreSQL/PostGIS. Pozițiile sunt perechi lat/lng, distanța se calculează cu haversine. Fără blocări pe rând: tranzițiile de stare folosesc concurență optimistă (`UPDATE … WHERE version = …`), iar istoricul se scrie în același lot atomic.
+- **Durable Object `Hub`** în loc de Redis și de temporizatoarele Node: ține conexiunile WebSocket (camerele sunt etichete pe socket), poziția fiecărui curier (în atașamentul socketului) și o alarmă care expiră ofertele de 30 s și reia dispeceratul.
+- **R2** (opțional) sau link extern pentru fișierele din Actualizări; încărcarea se face ca flux brut cu SHA-256 în antet, verificat de R2.
+- Parole cu **PBKDF2-SHA256** (WebCrypto), 30.000 de iterații implicit pe planul gratuit (limitat de timpul de procesor), configurabil.
+- Publicare din GitHub Actions (`.github/workflows/cloudflare.yml`); pașii sunt în `cloudflare/README.md`.
