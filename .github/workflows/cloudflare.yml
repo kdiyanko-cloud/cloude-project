@@ -23,6 +23,8 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       SETUP_TOKEN_VALUE: ${{ secrets.YOYO_SETUP_TOKEN }}
+      ADMIN_PHONE: ${{ secrets.YOYO_ADMIN_PHONE }}
+      ADMIN_PASSWORD: ${{ secrets.YOYO_ADMIN_PASSWORD }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
@@ -74,6 +76,19 @@ jobs:
             echo "- Primul administrator: $API_URL/setup"
             echo "- În aplicația Yoyo Admin, la „Adresa serverului”, scrie: \`$API_URL\`"
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Primul administrator (opțional, dacă ai pus secretele YOYO_ADMIN_PHONE și YOYO_ADMIN_PASSWORD)
+        run: |
+          if [ -z "$ADMIN_PHONE" ] || [ -z "$ADMIN_PASSWORD" ]; then
+            echo "Secretele YOYO_ADMIN_PHONE / YOYO_ADMIN_PASSWORD lipsesc: creează administratorul de mână la $API_URL/setup"; exit 0
+          fi
+          BODY="$(jq -nc --arg t "$SETUP_TOKEN_VALUE" --arg n "Administrator" --arg p "$ADMIN_PHONE" --arg w "$ADMIN_PASSWORD" '{setupToken:$t,name:$n,phone:$p,password:$w}')"
+          CODE="$(printf '%s' "$BODY" | curl -sS -o /tmp/setup.json -w '%{http_code}' -X POST "$API_URL/api/v1/setup/admin" -H 'content-type: application/json' --data @-)"
+          case "$CODE" in
+            201) echo "Contul de administrator a fost creat (telefon: $ADMIN_PHONE).";;
+            409) echo "Există deja un administrator; nu s-a schimbat nimic.";;
+            *) echo "::error::Crearea administratorului a eșuat (HTTP $CODE): $(jq -r '.message // .code // empty' /tmp/setup.json 2>/dev/null)"; exit 1;;
+          esac
 
       - name: Recompilează APK-urile cu adresa nouă
         if: ${{ inputs.rebuild_android }}

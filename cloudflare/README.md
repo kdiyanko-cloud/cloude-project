@@ -26,12 +26,13 @@ Aplicațiile Android și aplicația Windows nu își schimbă contractul cu serv
 | `CLOUDFLARE_API_TOKEN` | tokenul de la pasul 2 |
 | `CLOUDFLARE_ACCOUNT_ID` | Account ID |
 | `YOYO_SETUP_TOKEN` | un cod lung ales de tine (îl folosești o singură dată, la pasul 5) |
+| `YOYO_ADMIN_PHONE` și `YOYO_ADMIN_PASSWORD` (opționale) | telefonul și parola contului tău de administrator; dacă le pui, contul se creează singur la publicare și sari peste pasul 5 |
 
 Depozitul e public: nu pune niciodată aceste valori în cod sau în mesaje, doar în *Secrets*.
 
 **4. Publică.** *Actions → „Publică pe Cloudflare” → Run workflow*. Creează baza de date, tabelele, Worker-ul și cheia de semnare a sesiunilor (JWT), apoi recompilează APK-urile cu adresa nouă. Adresa apare la finalul rulării (*Summary*), de forma `https://yoyo-api.CONTUL-TAU.workers.dev`.
 
-**5. Primul administrator.** Deschide `https://…workers.dev/setup`, scrie codul de la `YOYO_SETUP_TOKEN`, numele, telefonul și o parolă. Pagina se blochează singură după primul cont.
+**5. Primul administrator** (dacă n-ai pus `YOYO_ADMIN_PHONE` și `YOYO_ADMIN_PASSWORD`). Deschide `https://…workers.dev/setup`, scrie codul de la `YOYO_SETUP_TOKEN`, numele, telefonul și o parolă. Pagina se blochează singură după primul cont.
 
 **6. Aplicația Windows.** În `Instalare-yoyo.exe` / Yoyo Admin, la „Adresa serverului” scrie adresa de mai sus și intră cu telefonul și parola de la pasul 5. De acolo creezi restaurantele și conturile lor.
 
