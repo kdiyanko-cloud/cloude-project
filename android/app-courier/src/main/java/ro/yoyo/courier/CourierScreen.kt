@@ -98,7 +98,7 @@ private fun OnlineToggle(online: Boolean, onChange: (Boolean) -> Unit) {
 }
 
 @Composable
-private fun Waiting(title: String, text: String) {
+private fun ColumnScope.Waiting(title: String, text: String) {
     Column(Modifier.fillMaxWidth().weight(1f).clip(Yoyo.ShapeL).background(Color.White).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         YoyoLogo(56)
         Spacer(Modifier.height(16.dp))
@@ -118,7 +118,7 @@ private data class Target(val name: String, val address: String, val lat: Double
 
 /** Livrarea activă: 4 pași (restaurant, ridicat, la client, livrat). Butonul de jos urmează starea comenzii. */
 @Composable
-private fun ActiveOrder(o: OrderDto, busy: Boolean, onPickedUp: () -> Unit, onDelivered: () -> Unit) {
+private fun ColumnScope.ActiveOrder(o: OrderDto, busy: Boolean, onPickedUp: () -> Unit, onDelivered: () -> Unit) {
     val ctx = LocalContext.current
     val toRestaurant = o.status in setOf(OrderStatus.PREPARING, OrderStatus.READY_FOR_PICKUP, OrderStatus.ASSIGNED, OrderStatus.ACCEPTED)
     val step = when (o.status) { OrderStatus.PICKED_UP -> 1; OrderStatus.DELIVERING -> 2; else -> 0 }
