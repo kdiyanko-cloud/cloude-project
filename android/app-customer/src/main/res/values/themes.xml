@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.Yoyo" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">#15142B</item>
+        <item name="android:navigationBarColor">#FFFFFF</item>
+        <item name="android:windowBackground">#F5F5FA</item>
+    </style>
+</resources>

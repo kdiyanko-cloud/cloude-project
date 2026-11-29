@@ -1,0 +1,5 @@
+-keepattributes *Annotation*, InnerClasses
+-dontnote kotlinx.serialization.**
+-keepclassmembers class ro.yoyo.** { *** Companion; }
+-keepclasseswithmembers class ro.yoyo.** { kotlinx.serialization.KSerializer serializer(...); }
+-dontwarn okhttp3.**
