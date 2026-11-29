@@ -1,0 +1,8 @@
+node_modules
+.wrangler
+.wrangler-state
+.dev.vars
+dist
+seed.sql
+wrangler.test.toml
+dev.log

@@ -1,0 +1,23 @@
+{
+  "name": "yoyo-cloudflare",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --local --persist-to .wrangler/state",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit",
+    "db:local": "wrangler d1 migrations apply yoyo-db --local --persist-to .wrangler/state",
+    "db:remote": "wrangler d1 migrations apply yoyo-db --remote"
+  },
+  "dependencies": {
+    "hono": "4.6.14",
+    "zod": "3.23.8"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "4.20241230.0",
+    "typescript": "5.7.2",
+    "wrangler": "3.99.0",
+    "ws": "^8.18.0"
+  }
+}
