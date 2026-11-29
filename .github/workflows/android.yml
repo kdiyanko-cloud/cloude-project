@@ -1,5 +1,7 @@
 name: Android APK
 on: { workflow_dispatch: {}, push: { paths: ['android/**'] } }
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -16,3 +18,13 @@ jobs:
         with:
           name: yoyo-apks
           path: android/app-*/build/outputs/apk/debug/*.apk
+      - name: Publică APK-urile pe branch-ul apk-release
+        run: |
+          mkdir -p /tmp/apk
+          cp android/app-courier/build/outputs/apk/debug/*.apk /tmp/apk/yoyo-curier.apk
+          cp android/app-restaurant/build/outputs/apk/debug/*.apk /tmp/apk/yoyo-restaurant.apk
+          cp android/app-customer/build/outputs/apk/debug/*.apk /tmp/apk/yoyo-client.apk
+          cd /tmp/apk && sha256sum *.apk > SHA256SUMS.txt
+          git init -q && git checkout -q -b apk-release && git add -A
+          git -c user.name="github-actions" -c user.email="actions@github.com" commit -qm "APK-uri compilate din ${GITHUB_SHA}"
+          git push -q --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" apk-release
